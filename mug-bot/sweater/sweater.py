@@ -1,7 +1,7 @@
 """Ugly-Christmas-sweater mug wraps: every cell is a knit V stitch on a 96 x 40 grid (2700 x 1120)."""
 import base64
 
-W, H = 96, 40
+W, H = 150, 62
 CW, CH = 2700 / W, 1120 / H
 RED, GREEN, CREAM, NAVY, GOLD, BROWN, WHITE, DKRED, DKGREEN = (
     "#b8282f", "#1f5d3a", "#f1e6cf", "#1f2f52", "#d9a43a", "#6b3e24", "#fbf8f2", "#8e1c22", "#16452b")
@@ -134,7 +134,7 @@ class Knit:
                                f'transform="rotate({-side*28} {cx:.1f} {y + CH*0.5:.1f})" fill="{col}" stroke="{st}" stroke-width="1.6"/>')
         if logo:
             data = base64.b64encode(open("logo.png", "rb").read()).decode()
-            out.append(f'<rect x="2380" y="900" width="290" height="200" rx="18" fill="{patch}" stroke="{darker(patch)}" stroke-width="4"/>'
-                       f'<image href="data:image/png;base64,{data}" x="2400" y="914" width="250" height="169"/>')
+            out.append(f'<rect x="2390" y="912" width="280" height="190" rx="18" fill="{patch}" stroke="{darker(patch)}" stroke-width="4"/>'
+                       f'<image href="data:image/png;base64,{data}" x="2410" y="925" width="240" height="162"/>')
         out.append("</svg>")
         return "".join(out)
