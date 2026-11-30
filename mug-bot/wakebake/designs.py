@@ -29,7 +29,7 @@ D = [
  ("Wake and Bake Groovy", "text", lambda: groovy("#f6ecdd", ["#e5582b", "#f0a33a", "#e6b833", "#4f8a3c", "#2f6f8a"], "#2b1a12", "WAKE &", "BAKE", "GOOD MORNING, SUNSHINE")),
  ("Wake and Bake Neon", "text", lambda: neon("#16121d", "#7df29b", "#ff7eb6", "Wake &", "Bake", "OPEN 4:20 AM")),
  ("Wake and Bake Varsity", "text", lambda: varsity("#f3ecd6", "#3f7a3a", "#1f2a17", "BUDDHA BEANS", "WAKE & BAKE", "EST. 2018")),
- ("Wake and Bake Sunrise", "text", lambda: sunrise("#fbe3c8", "#f6c453", "#e5582b", "#2b1a12", "WAKE & BAKE", "SUNRISE ROAST", "MORNING RITUAL")),
+ ("Wake and Bake Sunrise", "text", lambda: sunrise("#fbe3c8", "#f6c453", "#e5582b", "#2b1a12", "WAKE & BAKE", "BUDDHA BEANS COFFEE CO", "")),
  ("Wake and Bake Label", "text", lambda: label("#f3ecd6", "#2b1a12", "#3f7a3a", "THE ORIGINAL", "WAKE & BAKE", "HEMP INFUSED", "BUDDHA BEANS COFFEE CO.")),
  ("Blazed and Caffeinated", "text", lambda: stamp_words("#efe4f5", "#241733", "#7b5aa6", [("BLAZED", 1), ("&", 0), ("CAFFEINATED", 1)])),
  ("Highly Caffeinated", "text", lambda: varsity("#2f5a34", "#e6b833", "#132015", "PROUDLY", "HIGHLY", "CAFFEINATED", low="#f3ecd6")),

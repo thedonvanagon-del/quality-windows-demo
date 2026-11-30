@@ -53,8 +53,9 @@ def sunrise(bg, sun, rays_c, ink, l1, l2, small):
     g += f'<g clip-path="url(#{cid})">' + "".join(f'<rect x="300" y="{560+i*42+i*i*3}" width="600" height="{10+i*5}" fill="{bg}"/>' for i in range(6)) + "</g>"
     g += f'<rect x="0" y="620" width="1200" height="380" fill="{bg}"/>'
     g += shadow_text(600, 770, l1, 170, "Bagel", ink, rays_c, 0, maxw=1100)
-    g += shadow_text(600, 885, l2, 100, "Bagel", ink, rays_c, 0, maxw=1100)
-    g += text(600, 960, small, 46, "Righteous", rays_c, spacing=10)
+    g += shadow_text(600, 900, l2, 84, "Bagel", ink, rays_c, 0, maxw=1080)
+    if small:
+        g += text(600, 960, small, 46, "Righteous", rays_c, spacing=10)
     return svg(g, bg)
 
 
