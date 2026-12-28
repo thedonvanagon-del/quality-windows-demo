@@ -1,0 +1,81 @@
+name: whale-alerts
+
+# Big bets on Polymarket and Kalshi, sent to Telegram a minute or two after they
+# happen. 7am to 10:45pm Pacific, every day. See cfb-bot/cfbbot/whales.py.
+
+on:
+  schedule:
+    # GitHub starts these hours late, so any one of them only has to land. A run
+    # watches for five hours and then starts the next one. The morning bet slip
+    # also starts it. While one is going, others wait behind it.
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+    inputs:
+      replay:
+        description: Print what the last N hours would have sent, send nothing
+        default: ""
+      minutes:
+        description: Watch for only this many minutes, for a quick check
+        default: ""
+
+permissions:
+  contents: read
+  actions: write  # a run starts the next one before the 6-hour limit
+
+concurrency:
+  group: whale-alerts${{ inputs.replay && '-replay' || '' }}
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: replay
+        if: inputs.replay
+        working-directory: cfb-bot
+        env:
+          HOURS: ${{ inputs.replay }}
+        run: python -m cfbbot.whales --replay "$HOURS"
+
+      - name: restore state
+        if: ${{ !inputs.replay }}
+        uses: actions/cache/restore@v4
+        with:
+          path: cfb-bot/state
+          key: whale-state-${{ github.run_id }}
+          restore-keys: whale-state-
+
+      - name: watch
+        id: watch
+        if: ${{ !inputs.replay }}
+        working-directory: cfb-bot
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WHALE_POLYMARKET: ${{ vars.WHALE_POLYMARKET }}
+          WHALE_KALSHI: ${{ vars.WHALE_KALSHI }}
+          MINUTES: ${{ inputs.minutes }}
+          PYTHONUNBUFFERED: "1"
+        run: python -m cfbbot.whales --loop ${MINUTES:+--minutes "$MINUTES"}
+
+      - name: save state
+        if: always() && !inputs.replay && hashFiles('cfb-bot/state/*.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: cfb-bot/state
+          key: whale-state-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: keep going
+        if: steps.watch.outputs.again == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REF: ${{ github.ref_name }}
+        run: gh workflow run whale-alerts.yml --ref "$REF"
