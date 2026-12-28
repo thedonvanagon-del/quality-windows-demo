@@ -22,6 +22,7 @@ import sys
 import time
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+from urllib.error import HTTPError
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
@@ -62,7 +63,18 @@ LONGEST_LOOK = 10 * 3600
 
 # ---- reading ------------------------------------------------------------------------
 
-def poly_trades(since, get=get_json, pages=40):
+def read(url, get=get_json, waits=(1, 3, 6, 10)):
+    """GET, and wait when a site says to slow down."""
+    for wait in (*waits, None):
+        try:
+            return get(url)
+        except HTTPError as err:
+            if err.code != 429 or wait is None:
+                raise
+            time.sleep(wait)
+
+
+def poly_trades(since, get=read, pages=40):
     """Fills of FILL_MIN or more since a time, newest first on the wire, oldest first here."""
     out, url = [], f"{POLY}?limit=1000&filter_type=CASH&filter_amount={FILL_MIN}"
     cursor = ""
@@ -76,7 +88,7 @@ def poly_trades(since, get=get_json, pages=40):
     return sorted(out, key=lambda r: r["timestamp"])
 
 
-def kalshi_trades(since, until, get=get_json, pages=60):
+def kalshi_trades(since, until, get=read, pages=60):
     out, cursor = [], ""
     for _ in range(pages):
         body, _headers = get(f"{KALSHI}/markets/trades?limit=1000&min_ts={int(since)}&max_ts={int(until)}&cursor={quote(cursor)}")
@@ -97,7 +109,7 @@ def parse(iso):
 class Games:
     """Game names and start times, looked up once per game."""
 
-    def __init__(self, get=get_json):
+    def __init__(self, get=read):
         self.get, self.known = get, {}
 
     def poly(self, game):
@@ -292,17 +304,17 @@ def message(w, now):
 
 # ---- running ------------------------------------------------------------------------
 
-def scan(state, now, games, get=get_json):
+def scan(state, now, games, get=read):
     """Everything new since the last scan. Each site fails on its own, and picks up where it left off."""
     book = state.data.setdefault("whales", {})
     for k in ("fills", "positions", "since", "down"):
         book.setdefault(k, {})
     t, found = int(now.timestamp()), []
 
-    def site(name, longest, read):
+    def site(name, longest, look):
         since = max(book["since"].get(name, t - FIRST_LOOK), t - longest)
         try:
-            found.extend(read(since))
+            found.extend(look(since))
             book["since"][name] = t
             book["down"].pop(name, None)
         except Exception as err:  # one site's trouble shouldn't stop the other
@@ -376,11 +388,11 @@ def replay(hours):
     for t in poly_trades(now.timestamp() - hours * 3600):
         sent += poly_whales(book, add_poly(book, [t]), games, datetime.fromtimestamp(t["timestamp"], timezone.utc))
     end = now.timestamp()
-    orders = kalshi_orders(kalshi_trades(end - min(hours * 3600, 3600), end))
+    orders = kalshi_orders(kalshi_trades(end - min(hours * 3600, 1200), end))
     sent += kalshi_whales(orders, games, now)
     for w in sent:
         print("\n" + re.sub(r"</?b>", "", html.unescape(message(w, datetime.fromtimestamp(w["time"], timezone.utc)))))
-    print(f"\n{len(sent)} alerts in {hours} hours, {sum(w['live'] for w in sent)} during games (Kalshi: last hour only)")
+    print(f"\n{len(sent)} alerts in {hours} hours, {sum(w['live'] for w in sent)} during games (Kalshi: last 20 minutes only)")
 
 
 def main(argv=None):

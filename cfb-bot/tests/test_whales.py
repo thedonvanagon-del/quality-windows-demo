@@ -1,5 +1,6 @@
 import unittest
 from datetime import datetime, timedelta, timezone
+from urllib.error import HTTPError
 
 from cfbbot import whales as w
 from cfbbot.state import State
@@ -99,6 +100,16 @@ class Running(unittest.TestCase):
         self.assertEqual(list(state.data["whales"]["down"]), ["polymarket"])
         self.assertEqual(len(scan(state, NOW + timedelta(minutes=5), polymarket=[fill(110000)])), 1)
         self.assertEqual(state.data["whales"]["down"], {})
+
+    def test_waits_when_told_to_slow_down(self):
+        answers = [HTTPError("u", 429, "slow down", None, None), ({"ok": 1}, None)]
+
+        def get(url):
+            a = answers.pop(0)
+            if isinstance(a, Exception):
+                raise a
+            return a
+        self.assertEqual(w.read("u", get, waits=(0,)), ({"ok": 1}, None))
 
     def test_the_message(self):
         x, = scan(polymarket=[fill(2000000, 0.42), fill(1000000, 0.42, at=60)])
