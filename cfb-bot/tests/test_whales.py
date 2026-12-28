@@ -5,6 +5,7 @@ from urllib.error import HTTPError
 from cfbbot import whales as w
 from cfbbot.state import State
 
+w.POLY_MIN, w.KALSHI_MIN = 50_000, 25_000     # so the numbers below don't depend on the settings
 NOW = datetime(2026, 12, 27, 20, 0, tzinfo=timezone.utc)
 TS = int(NOW.timestamp())
 START = "2026-12-27T21:25:00Z"
@@ -115,6 +116,10 @@ class Running(unittest.TestCase):
         x, = scan(polymarket=[fill(2000000, 0.42), fill(1000000, 0.42, at=60)])
         text = w.message(x, NOW)
         self.assertIn("🐋 <b>$1.26M on Chiefs to win</b>\n49ers at Chiefs · NFL · starts 1:25 PM PT\nPolymarket at +138, by juice-fruit\n2 buys since 12:00 PM PT", text)
+
+    def test_an_account_with_no_name_is_shortened(self):
+        self.assertEqual(w.account("0x492442EaB586F242B53bDa933fD5dE859c8A3782-1766317541188"), "account 0x4924")
+        self.assertEqual(w.account("juice-fruit"), "juice-fruit")
 
     def test_quiet_at_night(self):
         self.assertTrue(w.is_open(NOW))

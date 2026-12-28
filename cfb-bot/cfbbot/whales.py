@@ -46,7 +46,7 @@ def money_setting(name, default):
     return float(os.environ.get(name) or default)
 
 
-POLY_MIN = money_setting("WHALE_POLYMARKET", 50_000)      # before the game
+POLY_MIN = money_setting("WHALE_POLYMARKET", 100_000)      # before the game
 KALSHI_MIN = money_setting("WHALE_KALSHI", 25_000)
 LIVE_TIMES = 2          # once a game is on it takes this many times more: a lot of that money is traders
 AGAIN_TIMES = 3         # the same account on the same side is news again at this many times the last alert
@@ -282,6 +282,11 @@ def american(p):
     return f"-{100 * p / (1 - p):.0f}" if p >= 0.5 else f"+{100 * (1 - p) / p:.0f}"
 
 
+def account(name):
+    """Accounts that never picked a name show a 40 character address. The start is enough to tell them apart."""
+    return f"account {name[:6].lower()}" if re.match(r"^0x[0-9a-f]{40}", name, re.I) else name
+
+
 def clock(t, now):
     t = t.astimezone(PT)
     day = "" if t.date() == now.astimezone(PT).date() else t.strftime("%a %b ") + f"{t.day}, "
@@ -294,7 +299,7 @@ def message(w, now):
     first = datetime.fromtimestamp(w["first"], timezone.utc)
     lines = [f"🐋 <b>{dollars(w['amount'])} on {e(w['bet'])}</b>",
              f"{e(w['game'])} · {SPORTS[w['sport']]} · {when}",
-             f"{w['site']} at {american(w['price'])}" + (f", by {e(w['who'])}" if w["who"] else "")]
+             f"{w['site']} at {american(w['price'])}" + (f", by {e(account(w['who']))}" if w["who"] else "")]
     if w["site"] == "Polymarket" and w["pieces"] > 1:
         lines.append(f"{w['pieces']} buys since {clock(first, now)}" + (f", was {dollars(w['before'])} at the last alert" if w["before"] else ""))
     else:
@@ -335,7 +340,7 @@ def is_open(now):
     return OPEN <= (t.hour, t.minute) < CLOSE
 
 
-def loop(token, chat, path):
+def loop(token, chat, path, budget=BUDGET):
     if not is_open(datetime.now(timezone.utc)):
         print("closed for the night")
         return False
@@ -376,7 +381,7 @@ def loop(token, chat, path):
         scans += 1
         if scans % 30 == 1:
             print(f"{clock(now, now)}: scan {scans}, {len(state.data.get('whales', {}).get('positions', {}))} accounts tracked", flush=True)
-        if time.monotonic() - began > BUDGET:
+        if time.monotonic() - began > budget:
             return True
         time.sleep(EVERY)
 
@@ -400,6 +405,7 @@ def main(argv=None):
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--loop", action="store_true")
     mode.add_argument("--replay", type=float, metavar="HOURS")
+    p.add_argument("--minutes", type=float, help="with --loop: stop after this long and don't start another run")
     args = p.parse_args(argv)
     if args.replay:
         replay(args.replay)
@@ -408,7 +414,7 @@ def main(argv=None):
     if not (token and chat):
         print("TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID have to be set.", file=sys.stderr)
         return 2
-    again = loop(token, chat, "state/whales.json")
+    again = loop(token, chat, "state/whales.json", args.minutes * 60 if args.minutes else BUDGET) and not args.minutes
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             f.write(f"again={'true' if again else 'false'}\n")
