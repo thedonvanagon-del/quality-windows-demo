@@ -47,7 +47,7 @@ def money_setting(name, default):
 
 
 POLY_MIN = money_setting("WHALE_POLYMARKET", 100_000)      # before the game
-KALSHI_MIN = money_setting("WHALE_KALSHI", 25_000)
+KALSHI_MIN = money_setting("WHALE_KALSHI", 100_000)
 LIVE_TIMES = 2          # once a game is on it takes this many times more: a lot of that money is traders
 AGAIN_TIMES = 3         # the same account on the same side is news again at this many times the last alert
 FILL_MIN = 1_000        # smallest single Polymarket fill worth reading
