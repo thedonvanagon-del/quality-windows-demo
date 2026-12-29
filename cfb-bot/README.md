@@ -50,8 +50,7 @@ the same Telegram chat a minute or two after they happen.
 
 Sportsbooks don't publish single bets, so these come from the two exchanges
 that do: Polymarket (one account's buys on one side, added up) and Kalshi (one
-order). The bar is $100K on Polymarket and $25K on Kalshi, twice that once a
-game is on. Change it with the repo variables `WHALE_POLYMARKET` and
+order). The bar is $100K on both, twice that once a game is on. Change it with the repo variables `WHALE_POLYMARKET` and
 `WHALE_KALSHI`. To see what the last day would have sent without sending it,
 run the workflow with `replay` set to 24.
 
